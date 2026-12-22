@@ -34,7 +34,7 @@
     tuning: 'fourths',                     // 'fourths' (all fourths) | 'standard' (major third between strings 4 and 5)
     frets: 18,
     theme: 'stage',                        // first-visit palette (Kevin, 2026-11-12)
-    midiDevice: 'all', stringMap: 'ch1high', transpose: 0, pcChannel: 'any',
+    midiDevice: 'all', midiInputs: null, minVel: 0, stringMap: 'ch1high', transpose: 0, pcChannel: 'any',
     presets: [{ name: '', root: 0, mode: 'ionian' }],
   };
 
@@ -223,12 +223,18 @@
     for (const k of [...held.keys()]) releaseHeld(k);
     Live.allOff();
   }
+  const ignoredOn = new Set();   // "channel:note" of notes ignored for being below the minimum loudness
   let firstNoteSent = false;
   Midi.on('noteon', m => {
     if (!firstNoteSent) { firstNoteSent = true; track('MIDI note played'); }
     const pitch = m.note + state.transpose;
     const string = stringFromChannel(m.ch);
     const k = m.ch + ':' + m.note;
+    // Notes softer than the Minimum loudness setting are ignored (light touches, slides).
+    const last = $('#midi-last');   // "Last note received:" under the MIDI status (shows ignored notes too)
+    if (last) last.textContent = `ch ${m.ch} · note ${m.note} = ${Theory.midiName(pitch, board.parent)} · vel ${m.vel}`;
+    if (m.vel < state.minVel) { ignoredOn.add(k); return; }
+    ignoredOn.delete(k);
     // One string sounds one note at a time: a new note on a per-string channel ends the previous one.
     if (string != null) releaseChannel(m.ch, k);
     const keys = keysForNote(string, pitch);
@@ -236,10 +242,12 @@
     clearTimeout(holdTimers.get(k));
     holdTimers.set(k, setTimeout(() => releaseHeld(k), HOLD_LIMIT_MS));
     Live.on(keys);
-    const last = $('#midi-last');   // "Last note received:" under the MIDI status
-    if (last) last.textContent = `ch ${m.ch} · note ${m.note} = ${Theory.midiName(pitch, board.parent)} · vel ${m.vel}`;
   });
-  Midi.on('noteoff', m => releaseHeld(m.ch + ':' + m.note));
+  Midi.on('noteoff', m => {
+    const k = m.ch + ':' + m.note;
+    if (ignoredOn.delete(k)) return;   // the end of a note that was ignored for being too soft
+    releaseHeld(k);
+  });
   Midi.on('cc', m => {
     // 120 = All Sound Off, 123 = All Notes Off — guitar synths send these when strings are muted.
     if (m.cc === 120 || m.cc === 123) releaseChannel(m.ch);
@@ -337,15 +345,46 @@
   Midi.on('devices', list => {
     midiReady = true;
     if (!midiConnectSent) { midiConnectSent = true; track('MIDI connected', { inputs: list.length }); }
-    const sel = $('#midiDevice');
-    sel.innerHTML = '';
-    sel.add(new Option('All inputs', 'all'));
-    for (const i of list) sel.add(new Option(i.name, i.id));
-    sel.value = list.some(i => i.id === state.midiDevice) ? state.midiDevice : 'all';
-    Midi.select(sel.value);
-    if (list.length) midiStatus('ready — ' + list.map(i => i.name).join(', '), 'ready');
-    else midiStatus('ready, but no MIDI inputs found. Is the interface plugged in?', 'waiting');
+    // Before 2026-12-20 one input was chosen from a list (saved as an id). Carry that choice over once.
+    if (state.midiInputs === null && state.midiDevice !== 'all') {
+      const old = list.find(i => i.id === state.midiDevice);
+      if (old) { state.midiInputs = [old.name]; save(); }
+    }
+    renderMidiInputs(list);
   });
+  // Tick boxes, one per input the computer has. midiInputs null = all ticked (the default).
+  function renderMidiInputs(list) {
+    const box = $('#midiInputs');
+    box.innerHTML = '';
+    const names = [...new Set(list.map(i => i.name))];
+    const ticked = n => state.midiInputs === null || state.midiInputs.includes(n);
+    for (const n of names) {
+      const lab = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = ticked(n);
+      cb.onchange = () => {
+        const now = names.filter(x => x === n ? cb.checked : ticked(x));
+        // keep ticks for saved devices that are unplugged right now
+        const away = (state.midiInputs || []).filter(x => !names.includes(x));
+        state.midiInputs = now.length === names.length && !away.length ? null : [...now, ...away];
+        save();
+        applyMidiInputs(list);
+      };
+      lab.append(cb, ' ' + n);
+      box.append(lab);
+    }
+    applyMidiInputs(list);
+  }
+  function applyMidiInputs(list) {
+    Midi.select(state.midiInputs);
+    const all = [...new Set(list.map(i => i.name))];
+    const heard = all.filter(n => state.midiInputs === null || state.midiInputs.includes(n));
+    $('#midiInputsTitle').textContent = `Listen to these inputs (${heard.length} of ${all.length} ticked)`;
+    if (!list.length) midiStatus('ready, but no MIDI inputs found. Is the interface plugged in?', 'waiting');
+    else if (!heard.length) midiStatus('ready, but no input is ticked. Tick one under Settings > MIDI.', 'waiting');
+    else midiStatus('ready — ' + heard.join(', '), 'ready');
+  }
   Midi.on('error', e => {
     // Embedded preview windows (Granular's preview, Electron apps) look like Chrome but can't grant MIDI access.
     const ua = navigator.userAgent;
@@ -452,6 +491,7 @@
     $('#patternFret').onchange = e => set({ patternFret: clamp(+e.target.value, 0, state.frets) });
     $('#frets').onchange = e => set({ frets: clamp(+e.target.value, 12, 24) });
     $('#transpose').onchange = e => set({ transpose: clamp(+e.target.value, -24, 24) });
+    $('#minVel').onchange = e => set({ minVel: clamp(Math.round(+e.target.value) || 0, 0, 127) });
 
     const ol = $('#openLow');
     for (let m = 33; m <= 47; m++) {
@@ -465,7 +505,6 @@
     pcc.add(new Option('Any channel', 'any'));
     for (let c = 1; c <= 16; c++) pcc.add(new Option('Channel ' + c, c));
     pcc.onchange = e => set({ pcChannel: e.target.value });
-    $('#midiDevice').onchange = e => { state.midiDevice = e.target.value; Midi.select(state.midiDevice); save(); };
 
     $('#preset-add').onclick = () => {
       state.presets.push({ name: 'New song', root: state.root, mode: state.mode });
@@ -528,6 +567,7 @@
     $('#patternFret').value = state.patternFret;
     $('#frets').value = state.frets;
     $('#transpose').value = state.transpose;
+    $('#minVel').value = state.minVel;
     $('#openLow').value = state.openLow;
     $('#stringMap').value = state.stringMap;
     $('#pcChannel').value = state.pcChannel;

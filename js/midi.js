@@ -6,7 +6,7 @@
  */
 const Midi = (() => {
   let access = null;
-  let selected = 'all';
+  let selected = null;   // null = all inputs, otherwise a list of input names
   const listeners = {};
 
   const on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
@@ -31,11 +31,12 @@ const Midi = (() => {
 
   function inputs() { return access ? [...access.inputs.values()] : []; }
 
-  function select(id) { selected = id; bind(); }
+  // select(null) listens to every input; select([names]) listens only to inputs with those names.
+  function select(names) { selected = names; bind(); }
 
   function bind() {
     for (const inp of inputs()) {
-      inp.onmidimessage = (selected === 'all' || inp.id === selected) ? handle : null;
+      inp.onmidimessage = (selected === null || selected.includes(inp.name)) ? handle : null;
     }
   }
 

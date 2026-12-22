@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>COSTAR Spiral-Tuned Guitar</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="css/style.css?v=20261122190941">
+<link rel="stylesheet" href="css/style.css?v=20261220030406">
 <script src="https://app.rybbit.io/api/script.js?siteId=1d7a8f01dfc9" defer></script>
 </head>
 <body class="theme-light">
@@ -129,7 +129,10 @@
     <p class="hint" id="midi-status"></p>
     <p class="hint">Last note received: <span id="midi-last">—</span></p>
     <label><input type="checkbox" id="midiPill"> Show MIDI status on the fretboard <kbd>M</kbd></label>
-    <label><span>Input</span><select id="midiDevice"><option value="all">All inputs</option></select></label>
+    <details class="midi-inputs">
+      <summary id="midiInputsTitle">Listen to these inputs</summary>
+      <div id="midiInputs"></div>
+    </details>
     <label><span>String mapping</span>
       <select id="stringMap">
         <option value="ch1high">Per string: channel 1 = high string</option>
@@ -138,6 +141,8 @@
       </select>
     </label>
     <label><span>Transpose incoming notes</span><input type="number" id="transpose" min="-24" max="24"></label>
+    <label><span>Minimum loudness (0–127)</span><input type="number" id="minVel" min="0" max="127"></label>
+    <p class="hint">Notes softer than this are ignored.</p>
   </section>
 
   <section>
@@ -206,13 +211,13 @@
   </div>
 </div>
 
-<script src="js/theory.js?v=20261122190941"></script>
-<script src="js/render.js?v=20261122190941"></script>
-<script src="js/midi.js?v=20261122190941"></script>
-<script src="js/app.js?v=20261122190941"></script>
-<script src="js/lightbox.js?v=20261122190941"></script>
-<script src="js/contact.js?v=20261122190941"></script>
-<script src="js/userback.js?v=20261122190941"></script>
-<script src="js/signup.js?v=20261122190941"></script>
+<script src="js/theory.js?v=20261220030406"></script>
+<script src="js/render.js?v=20261220030406"></script>
+<script src="js/midi.js?v=20261220030406"></script>
+<script src="js/app.js?v=20261220030406"></script>
+<script src="js/lightbox.js?v=20261220030406"></script>
+<script src="js/contact.js?v=20261220030406"></script>
+<script src="js/userback.js?v=20261220030406"></script>
+<script src="js/signup.js?v=20261220030406"></script>
 </body>
 </html>

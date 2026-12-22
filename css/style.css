@@ -157,6 +157,9 @@ body.no-midi-pill #midi-pill { display: none; }   /* Hide info (I) hides it too,
 #panel section.setup { border-top: 3px double var(--panel-border); margin-top: 16px; }   /* divider: playing and look above, set-up-once below */
 #panel label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 #panel label > span { flex: 1; }
+#panel .midi-inputs { margin: 8px 0; }
+#panel .midi-inputs > summary { cursor: pointer; margin-bottom: 2px; }
+#panel .midi-inputs label { margin: 3px 0; }
 #panel .nowrap { white-space: nowrap; }
 #panel .hint { color: var(--muted); font-size: 12px; margin: 6px 0; }
 #panel a, #panel a:visited { color: inherit; }
