@@ -22,6 +22,8 @@ th { background: var(--head); }
 /* About page: pictures that enlarge when clicked (js/lightbox.js) */
 main img.pic { display: block; width: 100%; height: auto; margin: 14px 0; cursor: zoom-in; }
 main img.after-gap { margin-top: 2.6em; }
+/* same separators as the About section of Settings: the usual gap above and again below */
+main hr.sep { width: 33.333%; height: 1px; margin: 2.6em auto; border: 0; background: var(--muted); opacity: .6; }
 main p.caption { text-align: center; }
 main img.for-light { display: none; }   /* the Rotundum: white lines on dark pages, black lines on light ones */
 @media (prefers-color-scheme: light) { main img.for-dark { display: none; } main img.for-light { display: block; } }

@@ -224,6 +224,9 @@ body.no-midi-pill #midi-pill { display: none; }   /* Hide info (I) hides it too,
 body.dark #panel img.for-light, body.light #panel img.for-dark { display: none; }
 #panel p.caption { text-align: center; }
 #panel img.flag.after-gap, #panel p.after-gap { margin-top: 2.6em; }   /* a blank paragraph's worth, so each caption clearly belongs to the image above it */
+/* A short fine line between the About images: the usual gap above it and again below, so the gap doubles
+   and the line sits in its middle. It shows that a caption belongs to the image above it. */
+#panel hr.sep { width: 33.333%; height: 1px; margin: 2.6em auto; border: 0; background: var(--muted); opacity: .6; }
 /* Click an About image to see it over the whole page */
 #lightbox {
   position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
